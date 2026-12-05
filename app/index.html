@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PC Kumanda">
+<meta name="theme-color" content="#111114">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>PC Kumanda</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111114; color: #f2f2f5;
+    font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  #boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; }
+  #boot img { width: 84px; height: 84px; border-radius: 20px; margin-bottom: 18px; }
+  #st { color: #8e8e99; min-height: 40px; max-width: 300px; }
+  .sp { width: 26px; height: 26px; border: 3px solid #2c2c33; border-top-color: #4c7dff; border-radius: 50%; animation: r 0.8s linear infinite; margin: 14px auto; }
+  @keyframes r { to { transform: rotate(360deg); } }
+  #pair { display: none; width: 100%; max-width: 340px; background: #1c1c21; border-radius: 22px; padding: 22px; text-align: left; }
+  #pair h1 { margin: 0 0 8px; font-size: 20px; }
+  #pair p { color: #c7c7cf; font-size: 14px; }
+  input { width: 100%; box-sizing: border-box; font-size: 16px; padding: 12px 14px; border-radius: 12px; border: 0; background: #26262c; color: #f2f2f5; }
+  button { width: 100%; margin-top: 10px; padding: 13px; font: inherit; font-weight: 600; border: 0; border-radius: 14px; background: #4c7dff; color: #fff; }
+</style>
+</head>
+<body>
+<div id="boot">
+  <img src="icon.png" alt="">
+  <div style="font-size:20px;font-weight:600">PC Kumanda</div>
+  <div class="sp" id="spin"></div>
+  <div id="st">PC aranıyor…</div>
+  <div id="pair">
+    <h1>PC'yi eşleştir</h1>
+    <p>Bir kere yapılır. PC'de <b>baslat.bat</b>'ı çalıştır, pencerede çıkan <b>QR kodu</b> iPhone kamerasıyla okut.
+       Açılan sayfada <b>Paylaş (□↑) → Ana Ekrana Ekle</b> de, sonra hep o simgeyi kullan.</p>
+    <p style="color:#8e8e99;font-size:13px">QR okutamıyorsan PC penceresindeki uygulama adresini buraya yapıştır:</p>
+    <input id="pin" placeholder="https://…#p=…" autocomplete="off" autocorrect="off" spellcheck="false">
+    <button id="ok">Eşleştir</button>
+  </div>
+</div>
+<script>
+// Başlatıcı: PC'nin güncel adresini ntfy.sh'den şifreli olarak bulur, uygulamanın kendisini PC'den yükler.
+// (Uygulama PC programıyla birlikte güncellenir; bu dosya neredeyse hiç değişmez.)
+(() => {
+const $ = id => document.getElementById(id);
+const fromUrl = new URLSearchParams(location.hash.slice(1)).get("p");
+if (fromUrl) localStorage.setItem("k", fromUrl);
+const enc = new TextEncoder();
+const sha = async s => new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(s)));
+const hex = b => [...b].map(x => x.toString(16).padStart(2, "0")).join("");
+const hkey = raw => crypto.subtle.importKey("raw", raw, { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+async function unseal(token, b64) {
+  const b = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  const nonce = b.slice(0, 16), ct = b.slice(16, b.length - 32), tag = b.slice(b.length - 32);
+  const kmac = await hkey(await sha(token + "|mac")), kenc = await hkey(await sha(token + "|enc"));
+  const md = new Uint8Array(16 + ct.length); md.set(nonce); md.set(ct, 16);
+  if (!await crypto.subtle.verify("HMAC", kmac, tag, md)) throw 0;
+  const out = new Uint8Array(ct.length);
+  for (let i = 0; i * 32 < ct.length; i++) {
+    const blk = new Uint8Array(20); blk.set(nonce); new DataView(blk.buffer).setUint32(16, i);
+    const ks = new Uint8Array(await crypto.subtle.sign("HMAC", kenc, blk));
+    for (let j = 0; j < 32 && i * 32 + j < ct.length; j++) out[i * 32 + j] = ct[i * 32 + j] ^ ks[j];
+  }
+  return JSON.parse(new TextDecoder().decode(out));
+}
+async function findPC(token) {
+  const topic = "pck-" + hex(await sha(token + "|topic")).slice(0, 32);
+  const r = await fetch(`https://ntfy.sh/${topic}/json?poll=1&since=all`, { cache: "no-store" });
+  const lines = (await r.text()).trim().split("\n").filter(Boolean).reverse();
+  for (const l of lines) {
+    try {
+      const m = JSON.parse(l);
+      if (m.event !== "message") continue;
+      const d = await unseal(token, m.message);
+      if (/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(d.url)) return d.url;
+    } catch (e) {}
+  }
+  return null;
+}
+function status(t) { $("st").textContent = t; }
+async function tryBase(base) {
+  const r = await fetch(base + "/?app=1", { cache: "no-store" });
+  if (!r.ok) throw 0;
+  const html = await r.text();
+  if (!html.includes("PC Kumanda")) throw 0;
+  return html;
+}
+let tries = 0;
+async function boot() {
+  const token = localStorage.getItem("k");
+  if (!token) { $("spin").style.display = "none"; status(""); $("pair").style.display = "block"; return; }
+  let html = null, base = localStorage.getItem("base");
+  if (base) { try { html = await tryBase(base); } catch (e) { html = null; } }
+  if (!html) {
+    status("PC aranıyor…");
+    try { base = await findPC(token); } catch (e) { base = null; }
+    if (base) { try { html = await tryBase(base); } catch (e) { html = null; } }
+  }
+  if (!html) {
+    tries++;
+    status(tries < 3 ? "PC aranıyor…" : "PC bulunamadı. PC açık mı ve baslat.bat çalışıyor mu? Tekrar deneniyor…");
+    setTimeout(boot, Math.min(10000, 2000 + tries * 1000));
+    return;
+  }
+  localStorage.setItem("base", base);
+  document.open(); document.write(html); document.close();
+}
+$("ok").onclick = () => {
+  const v = $("pin").value.trim();
+  const k = (v.match(/[#&?]p=([\w-]{16,})/) || [])[1] || (/^[\w-]{16,}$/.test(v) ? v : null);
+  if (!k) { status("Bu adres tanınmadı. PC penceresindeki uygulama adresini (…#p=…) yapıştır."); return; }
+  localStorage.setItem("k", k); localStorage.removeItem("base");
+  $("pair").style.display = "none"; $("spin").style.display = "";
+  boot();
+};
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+boot();
+})();
+</script>
+</body>
+</html>

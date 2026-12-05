@@ -46,8 +46,10 @@
   .bans img { width: 24px; height: 24px; border-radius: 5px; filter: grayscale(1); opacity: .7; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; margin-top: 10px;
     max-height: 46vh; overflow-y: auto; }
+  /* cursor:pointer: iPhone'da dokunmaların tıklama sayılması için gerekli */
+  .ch, .spells img, .spell-list img, button { cursor: pointer; touch-action: manipulation; }
   .ch { text-align: center; font-size: 11px; color: var(--dim); }
-  .ch img { width: 100%; aspect-ratio: 1; border-radius: 10px; border: 2px solid transparent; display: block; }
+  .ch img { pointer-events: none; width: 100%; aspect-ratio: 1; border-radius: 10px; border: 2px solid transparent; display: block; }
   .ch.sel img { border-color: var(--gold); }
   .ch.off { opacity: .25; pointer-events: none; }
   .spells { display: flex; gap: 10px; align-items: center; }
@@ -247,6 +249,10 @@ async function connect() {
   const pin = $("pin").value.trim();
   if (!/^\d{4}$/.test(pin)) return toast("4 haneli PIN'i gir");
   localStorage.setItem("pin", pin);
+  if (!navigator.bluetooth) {
+    $("bt-warn").classList.remove("hidden");
+    return toast("Bluetooth yok: sayfayı Bluefy ile aç");
+  }
   try {
     if (!device) {
       device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICE] }] });
@@ -345,20 +351,21 @@ function renderChamp() {
   $("cs-phase").textContent = CS_PHASE[cs.tp] || "Şampiyon seçimi";
   $("cs-pos").textContent = cs.me && cs.me.pos ? "Rolün: " + (POS[cs.me.pos] || cs.me.pos) : "";
 
-  const b = $("cs-banner"), lock = $("btn-lock");
+  const b = $("cs-banner");
   if (cs.cur) {
-    if (cs.cur.id !== lastActionId) { beep(2); lastActionId = cs.cur.id; selected = cs.cur.c || 0; }
+    if (cs.cur.id !== lastActionId) {
+      beep(2); lastActionId = cs.cur.id; lockArmed = 0;
+      // Yeni sıra (ör. bandan seçime geçiş): önceki seçimi taşıma
+      selected = cs.cur.c || 0;
+    }
     const ban = cs.cur.ty === "ban";
     b.className = "banner " + (ban ? "ban" : "pick");
     b.textContent = ban ? "Sıra sende: BAN at" : "Sıra sende: ŞAMPİYON SEÇ";
-    lock.textContent = ban ? "Banla" : "Kilitle";
-    lock.className = ban ? "red" : "gold";
-    lock.disabled = !selected;
   } else {
     b.className = "banner wait";
     b.textContent = cs.lk ? "Şampiyonun kilitlendi ✔" : (cs.pp ? "Sıranı bekle (seçtiğin şampiyon niyet olarak gösterilir)" : "Sıranı bekle");
-    lock.textContent = "Kilitle"; lock.className = "gold"; lock.disabled = true;
   }
+  updateLockButton();
 
   $("my-team").innerHTML = cs.my.map(([c, intent, pos, me]) => {
     const show = c || intent;
@@ -411,7 +418,6 @@ $("btn-disconnect").onclick = () => { manualDisconnect = true; device && device.
 $("btn-qstart").onclick = () => send({ a: "qstart" });
 $("btn-qstop").onclick = () => send({ a: "qstop" });
 $("btn-accept").onclick = () => send({ a: "accept" });
-$("btn-decline").onclick = () => { if (confirm("Eşleşmeyi reddetmek istiyor musun?")) send({ a: "decline" }); };
 $("search").oninput = renderGrid;
 $("grid").onclick = e => {
   const el = e.target.closest(".ch"); if (!el) return;
@@ -419,12 +425,44 @@ $("grid").onclick = e => {
   renderGrid();
   const cs = state && state.cs;
   if (cs && (cs.cur || cs.pp)) send({ a: "hover", c: selected });
-  if (cs && cs.cur) $("btn-lock").disabled = false;
+  lockArmed = 0;
+  updateLockButton();
 };
+// Onay: Bluefy confirm() penceresini desteklemiyor, bu yüzden "iki kez bas" kullanılıyor.
+let lockArmed = 0;
+function updateLockButton() {
+  const lock = $("btn-lock"), cs = state && state.cs;
+  const cur = cs && cs.cur, ban = cur && cur.ty === "ban";
+  const armed = cur && selected && Date.now() - lockArmed < 3000;
+  lock.className = ban ? "red" : "gold";
+  lock.disabled = !(cur && selected);
+  lock.textContent = armed
+    ? `${champName(selected)} ${ban ? "banlansın" : "kilitlensin"}? Onay için tekrar bas`
+    : (ban ? "Banla" : "Kilitle") + (cur && selected ? ": " + champName(selected) : "");
+}
 $("btn-lock").onclick = () => {
-  if (!selected) return;
-  const ban = state.cs.cur && state.cs.cur.ty === "ban";
-  if (confirm(`${champName(selected)} ${ban ? "banlansın" : "kilitlensin"} mi?`)) send({ a: "lock", c: selected });
+  const cur = state && state.cs && state.cs.cur;
+  if (!selected || !cur) return;
+  if (Date.now() - lockArmed > 3000) {
+    lockArmed = Date.now();
+    updateLockButton();
+    setTimeout(updateLockButton, 3100);
+    return;
+  }
+  lockArmed = 0;
+  updateLockButton();
+  send({ a: "lock", c: selected });
+};
+let declineArmed = 0;
+$("btn-decline").onclick = () => {
+  if (Date.now() - declineArmed > 3000) {
+    declineArmed = Date.now();
+    $("btn-decline").textContent = "Emin misin? Tekrar bas";
+    setTimeout(() => { $("btn-decline").textContent = "Reddet"; }, 3100);
+    return;
+  }
+  declineArmed = 0; $("btn-decline").textContent = "Reddet";
+  send({ a: "decline" });
 };
 function openSpells(slot) {
   const list = $("spell-list");
@@ -454,7 +492,10 @@ function toast(t) {
 
 // ---------- Başlangıç ----------
 $("pin").value = localStorage.getItem("pin") || "";
-if (!navigator.bluetooth) { $("bt-warn").classList.remove("hidden"); $("btn-connect").disabled = true; }
+// Bluefy Bluetooth desteğini sayfa açıldıktan biraz sonra ekleyebiliyor:
+// düğmeyi kapatma, sadece uyar; asıl kontrol bağlan'a basınca yapılıyor.
+setTimeout(() => { if (!navigator.bluetooth) $("bt-warn").classList.remove("hidden"); }, 1500);
+window.onerror = (m) => toast("Sayfa hatası: " + m);
 loadData();
 </script>
 </body>

@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>LoL Kumanda</title>
+<style>
+  :root {
+    --bg: #0b0f17; --panel: #141b26; --line: #243042; --text: #e8ecf2; --dim: #8b97a8;
+    --gold: #d6b25e; --blue: #3fa2e0; --green: #2fbf71; --red: #e0504d;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  body { padding: env(safe-area-inset-top) 12px calc(env(safe-area-inset-bottom) + 12px); }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 10px 2px; }
+  header h1 { font-size: 17px; margin: 0; letter-spacing: .5px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--red); margin-right: 6px; }
+  .dot.on { background: var(--green); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .center { text-align: center; }
+  .big { font-size: 22px; font-weight: 700; }
+  .dim { color: var(--dim); font-size: 13px; }
+  button { font: inherit; border: 0; border-radius: 12px; padding: 14px 16px; font-weight: 700; color: #fff;
+    background: var(--blue); width: 100%; }
+  button:disabled { opacity: .4; }
+  button.green { background: var(--green); } button.red { background: var(--red); }
+  button.gold { background: var(--gold); color: #1b1404; }
+  button.ghost { background: transparent; border: 1px solid var(--line); color: var(--text); font-weight: 500; }
+  button.huge { font-size: 26px; padding: 26px; }
+  .row { display: flex; gap: 10px; } .row > * { flex: 1; }
+  input { font: inherit; width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: #0e141e; color: var(--text); }
+  .timer { font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .banner { padding: 10px; border-radius: 10px; text-align: center; font-weight: 700; margin-bottom: 10px; }
+  .banner.pick { background: rgba(63,162,224,.18); color: var(--blue); }
+  .banner.ban { background: rgba(224,80,77,.18); color: var(--red); }
+  .banner.wait { background: #1a2230; color: var(--dim); }
+  .teams { display: flex; gap: 10px; }
+  .teams > div { flex: 1; }
+  .pl { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 13px; }
+  .pl img, .ph { width: 34px; height: 34px; border-radius: 8px; background: #0e141e; border: 1px solid var(--line); object-fit: cover; }
+  .pl.me .name { color: var(--gold); font-weight: 700; }
+  .pl.intent img { opacity: .45; }
+  .bans { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .bans img { width: 24px; height: 24px; border-radius: 5px; filter: grayscale(1); opacity: .7; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; margin-top: 10px;
+    max-height: 46vh; overflow-y: auto; }
+  .ch { text-align: center; font-size: 11px; color: var(--dim); }
+  .ch img { width: 100%; aspect-ratio: 1; border-radius: 10px; border: 2px solid transparent; display: block; }
+  .ch.sel img { border-color: var(--gold); }
+  .ch.off { opacity: .25; pointer-events: none; }
+  .spells { display: flex; gap: 10px; align-items: center; }
+  .spells img { width: 44px; height: 44px; border-radius: 9px; border: 2px solid var(--line); }
+  .spells img.active { border-color: var(--gold); }
+  .spell-list { display: none; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .spell-list.open { display: flex; }
+  .spell-list img { width: 42px; height: 42px; border-radius: 8px; }
+  #toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px); transform: translateX(-50%);
+    background: #222c3b; padding: 10px 16px; border-radius: 20px; font-size: 14px; opacity: 0; transition: opacity .2s;
+    pointer-events: none; max-width: 90%; text-align: center; }
+  #toast.show { opacity: 1; }
+  .hidden { display: none !important; }
+  label { display: block; margin: 8px 0 4px; font-size: 13px; color: var(--dim); }
+</style>
+</head>
+<body>
+<header>
+  <h1><span id="dot" class="dot"></span>LoL Kumanda</h1>
+  <span id="conn-label" class="dim">Bağlı değil</span>
+</header>
+
+<!-- Bağlantı -->
+<section id="v-connect" class="card">
+  <div class="big">PC'ye bağlan</div>
+  <p class="dim">PC'de <b>lol_kumanda</b> programı açık olmalı. Penceresinde yazan 4 haneli PIN'i gir.</p>
+  <label for="pin">PIN</label>
+  <input id="pin" inputmode="numeric" maxlength="4" placeholder="0000">
+  <div style="height:12px"></div>
+  <button id="btn-connect">Bluetooth ile bağlan</button>
+  <p id="bt-warn" class="dim hidden" style="color:var(--red)">
+    Bu tarayıcı Bluetooth'u desteklemiyor. iPhone'da bu sayfayı <b>Bluefy</b> uygulamasıyla aç.
+  </p>
+</section>
+
+<!-- Durum ekranları -->
+<section id="v-main" class="hidden">
+  <div id="s-closed" class="card center hidden">
+    <div class="big">LoL istemcisi kapalı</div>
+    <p class="dim">PC'de League of Legends'ı aç.</p>
+  </div>
+
+  <div id="s-lobby" class="card center hidden">
+    <div class="big" id="lobby-title">Lobide</div>
+    <p class="dim">Sırayı buradan başlatabilirsin.</p>
+    <button id="btn-qstart">Sıraya gir</button>
+  </div>
+
+  <div id="s-queue" class="card center hidden">
+    <div class="dim">Eşleşme aranıyor</div>
+    <div class="timer" id="q-time">0:00</div>
+    <div class="dim" id="q-est"></div>
+    <div style="height:12px"></div>
+    <button class="ghost" id="btn-qstop">Sırayı iptal et</button>
+  </div>
+
+  <div id="s-ready" class="card center hidden">
+    <div class="big">Eşleşme bulundu!</div>
+    <div class="timer" id="rc-time">10</div>
+    <div id="rc-buttons">
+      <button class="green huge" id="btn-accept">KABUL ET</button>
+      <div style="height:10px"></div>
+      <button class="ghost" id="btn-decline">Reddet</button>
+    </div>
+    <div id="rc-done" class="dim hidden" style="font-size:16px">Kabul edildi, diğer oyuncular bekleniyor…</div>
+  </div>
+
+  <div id="s-champ" class="hidden">
+    <div class="card">
+      <div class="row" style="align-items:center">
+        <div>
+          <div class="dim" id="cs-phase">Şampiyon seçimi</div>
+          <div class="timer" id="cs-time">0</div>
+        </div>
+        <div style="text-align:right" class="dim" id="cs-pos"></div>
+      </div>
+      <div id="cs-banner" class="banner wait">Sıranı bekle</div>
+      <div class="teams">
+        <div><div class="dim">Takımın</div><div id="my-team"></div><div class="bans" id="my-bans"></div></div>
+        <div><div class="dim">Rakip</div><div id="their-team"></div><div class="bans" id="their-bans"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <input id="search" placeholder="Şampiyon ara…" autocomplete="off">
+      <div class="grid" id="grid"></div>
+      <div style="height:12px"></div>
+      <button class="gold" id="btn-lock" disabled>Kilitle</button>
+    </div>
+
+    <div class="card">
+      <div class="dim" style="margin-bottom:8px">Sihirdar büyüleri (değiştirmek için dokun)</div>
+      <div class="spells">
+        <img id="sp1" alt="Büyü 1"><img id="sp2" alt="Büyü 2">
+      </div>
+      <div class="spell-list" id="spell-list"></div>
+    </div>
+  </div>
+
+  <div id="s-game" class="card center hidden">
+    <div class="big" id="game-title">Oyun başlıyor</div>
+    <p class="dim">PC başına geç! Oyunda AFK kalırsan ceza alırsın.</p>
+  </div>
+
+  <div id="s-other" class="card center hidden">
+    <div class="big" id="other-title"></div>
+  </div>
+
+  <button class="ghost" id="btn-disconnect">Bağlantıyı kes</button>
+</section>
+
+<div id="toast"></div>
+
+<script>
+// PC programındaki değerlerle aynı olmalı
+const SERVICE = 0xff7a;
+const STATE_CH = "6b1e0002-6c6f-4c2d-8b75-6d616e646121";
+const CMD_CH   = "6b1e0003-6c6f-4c2d-8b75-6d616e646121";
+
+const $ = id => document.getElementById(id);
+const POS = { top: "Üst", jungle: "Orman", middle: "Orta", bottom: "Alt", utility: "Destek" };
+const CS_PHASE = { PLANNING: "Niyet belirleme", BAN_PICK: "Ban / Seçim", FINALIZATION: "Son hazırlık", GAME_STARTING: "Oyun başlıyor" };
+const SPELL_IDS = [4, 14, 12, 7, 21, 3, 1, 6, 11, 13, 32];
+
+let device = null, cmdChar = null, stateChar = null;
+let state = null, stateAt = 0;
+let pickable = [], bannable = [];
+let champs = {};       // key(sayı) -> {name, id}
+let spells = {};       // key(sayı) -> {name, image}
+let ddVer = "";
+let selected = 0;      // telefonda seçili şampiyon
+let spellSlot = 0;     // 1 veya 2 açıkken
+let lastPhase = "", lastActionId = null;
+let manualDisconnect = false;
+
+// ---------- Data Dragon (şampiyon isimleri ve resimleri) ----------
+async function loadData() {
+  try {
+    ddVer = (await (await fetch("https://ddragon.leagueoflegends.com/api/versions.json")).json())[0];
+    const base = `https://ddragon.leagueoflegends.com/cdn/${ddVer}`;
+    const c = await (await fetch(`${base}/data/tr_TR/champion.json`)).json();
+    for (const v of Object.values(c.data)) champs[+v.key] = { name: v.name, id: v.id };
+    const s = await (await fetch(`${base}/data/tr_TR/summoner.json`)).json();
+    for (const v of Object.values(s.data)) spells[+v.key] = { name: v.name, image: v.image.full };
+  } catch (e) {
+    toast("Şampiyon listesi indirilemedi (internet?)");
+  }
+}
+const champImg = id => champs[id] && ddVer
+  ? `https://ddragon.leagueoflegends.com/cdn/${ddVer}/img/champion/${champs[id].id}.png` : "";
+const spellImg = id => spells[id] && ddVer
+  ? `https://ddragon.leagueoflegends.com/cdn/${ddVer}/img/spell/${spells[id].image}` : "";
+const champName = id => (champs[id] && champs[id].name) || "";
+
+// ---------- Ses uyarısı ----------
+let audio = null;
+function unlockAudio() {
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {}
+}
+function beep(times = 3) {
+  if (!audio) return;
+  for (let i = 0; i < times; i++) {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = 880; o.connect(g); g.connect(audio.destination);
+    const t = audio.currentTime + i * 0.25;
+    g.gain.setValueAtTime(0.3, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    o.start(t); o.stop(t + 0.2);
+  }
+}
+
+// ---------- Bluetooth ----------
+let rxBuf = [];
+function onNotify(ev) {
+  const v = new Uint8Array(ev.target.value.buffer);
+  const flag = v[0];
+  if (flag & 1) rxBuf = [];
+  rxBuf.push(...v.slice(1));
+  if (flag & 2) {
+    let msg;
+    try { msg = JSON.parse(new TextDecoder().decode(new Uint8Array(rxBuf))); } catch (e) { return; }
+    handle(msg);
+  }
+}
+
+let writeChain = Promise.resolve();
+function send(obj) {
+  if (!cmdChar) return;
+  const data = new TextEncoder().encode(JSON.stringify(obj));
+  writeChain = writeChain.then(() =>
+    (cmdChar.writeValueWithResponse ? cmdChar.writeValueWithResponse(data) : cmdChar.writeValue(data))
+  ).catch(e => toast("Gönderilemedi: " + e.message));
+  return writeChain;
+}
+
+async function connect() {
+  unlockAudio();
+  const pin = $("pin").value.trim();
+  if (!/^\d{4}$/.test(pin)) return toast("4 haneli PIN'i gir");
+  localStorage.setItem("pin", pin);
+  try {
+    if (!device) {
+      device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICE] }] });
+      device.addEventListener("gattserverdisconnected", onDisconnected);
+    }
+    setConn("Bağlanıyor…", false);
+    const server = await device.gatt.connect();
+    const svc = await server.getPrimaryService(SERVICE);
+    stateChar = await svc.getCharacteristic(STATE_CH);
+    cmdChar = await svc.getCharacteristic(CMD_CH);
+    stateChar.addEventListener("characteristicvaluechanged", onNotify);
+    await stateChar.startNotifications();
+    manualDisconnect = false;
+    await send({ a: "auth", pin });
+  } catch (e) {
+    setConn("Bağlı değil", false);
+    toast("Bağlanamadı: " + e.message);
+  }
+}
+
+function onDisconnected() {
+  cmdChar = stateChar = null;
+  setConn("Bağlantı koptu", false);
+  showView(false);
+  if (!manualDisconnect) {
+    toast("Bağlantı koptu, yeniden deneniyor…");
+    setTimeout(() => { if (device && !device.gatt.connected) connect(); }, 1500);
+  }
+}
+
+function setConn(label, on) {
+  $("conn-label").textContent = label;
+  $("dot").classList.toggle("on", on);
+}
+function showView(main) {
+  $("v-connect").classList.toggle("hidden", main);
+  $("v-main").classList.toggle("hidden", !main);
+}
+
+// ---------- Gelen mesajlar ----------
+function handle(msg) {
+  if (msg.t === "auth") {
+    if (msg.ok) { setConn("Bağlı", true); showView(true); }
+    else { toast("PIN yanlış"); manualDisconnect = true; device && device.gatt.disconnect(); }
+  } else if (msg.t === "p") {
+    pickable = msg.p || []; bannable = msg.b || [];
+    renderGrid();
+  } else if (msg.t === "r") {
+    toast(msg.m);
+  } else if (msg.t === "s") {
+    state = msg; stateAt = Date.now();
+    render();
+  }
+}
+
+// ---------- Ekran çizimi ----------
+const SECTIONS = ["s-closed", "s-lobby", "s-queue", "s-ready", "s-champ", "s-game", "s-other"];
+function only(id) { for (const s of SECTIONS) $(s).classList.toggle("hidden", s !== id); }
+
+function render() {
+  const ph = state.ph;
+  if (ph !== lastPhase) {
+    if (ph === "ReadyCheck") beep(4);
+    if (ph === "ChampSelect") { selected = 0; lastActionId = null; send({ a: "sync" }); }
+    lastPhase = ph;
+  }
+  if (ph === "Kapali") only("s-closed");
+  else if (ph === "None" || ph === "Lobby") {
+    only("s-lobby");
+    $("lobby-title").textContent = ph === "Lobby" ? "Lobide" : "Ana menüde";
+    $("btn-qstart").disabled = ph !== "Lobby";
+  }
+  else if (ph === "Matchmaking") only("s-queue");
+  else if (ph === "ReadyCheck") {
+    only("s-ready");
+    const done = state.rc && state.rc.r === "Accepted";
+    $("rc-buttons").classList.toggle("hidden", done);
+    $("rc-done").classList.toggle("hidden", !done);
+  }
+  else if (ph === "ChampSelect" && state.cs) { only("s-champ"); renderChamp(); }
+  else if (ph === "GameStart" || ph === "InProgress") {
+    only("s-game");
+    $("game-title").textContent = ph === "InProgress" ? "Oyun devam ediyor" : "Oyun başlıyor";
+  }
+  else {
+    only("s-other");
+    const names = { WaitingForStats: "Maç sonu istatistikleri", PreEndOfGame: "Maç bitti", EndOfGame: "Maç bitti",
+                    Reconnect: "Oyuna yeniden bağlan!", CheckedIntoTournament: "Turnuva" };
+    $("other-title").textContent = names[ph] || ph;
+  }
+  tick();
+}
+
+function renderChamp() {
+  const cs = state.cs;
+  $("cs-phase").textContent = CS_PHASE[cs.tp] || "Şampiyon seçimi";
+  $("cs-pos").textContent = cs.me && cs.me.pos ? "Rolün: " + (POS[cs.me.pos] || cs.me.pos) : "";
+
+  const b = $("cs-banner"), lock = $("btn-lock");
+  if (cs.cur) {
+    if (cs.cur.id !== lastActionId) { beep(2); lastActionId = cs.cur.id; selected = cs.cur.c || 0; }
+    const ban = cs.cur.ty === "ban";
+    b.className = "banner " + (ban ? "ban" : "pick");
+    b.textContent = ban ? "Sıra sende: BAN at" : "Sıra sende: ŞAMPİYON SEÇ";
+    lock.textContent = ban ? "Banla" : "Kilitle";
+    lock.className = ban ? "red" : "gold";
+    lock.disabled = !selected;
+  } else {
+    b.className = "banner wait";
+    b.textContent = cs.lk ? "Şampiyonun kilitlendi ✔" : (cs.pp ? "Sıranı bekle (seçtiğin şampiyon niyet olarak gösterilir)" : "Sıranı bekle");
+    lock.textContent = "Kilitle"; lock.className = "gold"; lock.disabled = true;
+  }
+
+  $("my-team").innerHTML = cs.my.map(([c, intent, pos, me]) => {
+    const show = c || intent;
+    return `<div class="pl ${me ? "me" : ""} ${!c && intent ? "intent" : ""}">
+      ${show ? `<img src="${champImg(show)}">` : `<div class="ph"></div>`}
+      <span class="name">${me ? "Sen" : (POS[pos] || "")}${show ? " · " + champName(show) : ""}</span></div>`;
+  }).join("");
+  $("their-team").innerHTML = cs.th.map(c =>
+    `<div class="pl">${c ? `<img src="${champImg(c)}">` : `<div class="ph"></div>`}<span class="name">${champName(c)}</span></div>`
+  ).join("");
+  $("my-bans").innerHTML = cs.bm.map(c => `<img src="${champImg(c)}">`).join("");
+  $("their-bans").innerHTML = cs.bt.map(c => `<img src="${champImg(c)}">`).join("");
+
+  $("sp1").src = spellImg(cs.me.s1); $("sp2").src = spellImg(cs.me.s2);
+  renderGrid();
+}
+
+function renderGrid() {
+  if (!state || !state.cs) return;
+  const cs = state.cs;
+  const banTurn = cs.cur && cs.cur.ty === "ban";
+  const pool = (banTurn ? bannable : pickable);
+  const taken = new Set([...cs.bm, ...cs.bt, ...cs.th, ...cs.my.filter(p => !p[3]).map(p => p[0])].filter(Boolean));
+  const q = $("search").value.trim().toLocaleLowerCase("tr");
+  const list = (pool.length ? pool : Object.keys(champs).map(Number))
+    .filter(id => champs[id] && (!q || champs[id].name.toLocaleLowerCase("tr").includes(q)))
+    .sort((a, b) => champs[a].name.localeCompare(champs[b].name, "tr"));
+  $("grid").innerHTML = list.map(id =>
+    `<div class="ch ${id === selected ? "sel" : ""} ${taken.has(id) ? "off" : ""}" data-id="${id}">
+      <img loading="lazy" src="${champImg(id)}">${champs[id].name}</div>`).join("");
+}
+
+// ---------- Zamanlayıcılar (telefonda geri sayım) ----------
+function fmt(sec) { sec = Math.max(0, Math.floor(sec)); return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"); }
+function tick() {
+  if (!state) return;
+  const el = (Date.now() - stateAt) / 1000;
+  if (state.q) {
+    $("q-time").textContent = fmt(state.q.t + el);
+    $("q-est").textContent = state.q.e ? "Tahmini: " + fmt(state.q.e) : "";
+  }
+  if (state.rc) $("rc-time").textContent = Math.max(0, Math.ceil(12 - state.rc.tm - el));
+  if (state.cs) $("cs-time").textContent = Math.max(0, Math.ceil(state.cs.tl / 1000 - el));
+}
+setInterval(tick, 250);
+
+// ---------- Düğmeler ----------
+$("btn-connect").onclick = connect;
+$("btn-disconnect").onclick = () => { manualDisconnect = true; device && device.gatt.disconnect(); };
+$("btn-qstart").onclick = () => send({ a: "qstart" });
+$("btn-qstop").onclick = () => send({ a: "qstop" });
+$("btn-accept").onclick = () => send({ a: "accept" });
+$("btn-decline").onclick = () => { if (confirm("Eşleşmeyi reddetmek istiyor musun?")) send({ a: "decline" }); };
+$("search").oninput = renderGrid;
+$("grid").onclick = e => {
+  const el = e.target.closest(".ch"); if (!el) return;
+  selected = +el.dataset.id;
+  renderGrid();
+  const cs = state && state.cs;
+  if (cs && (cs.cur || cs.pp)) send({ a: "hover", c: selected });
+  if (cs && cs.cur) $("btn-lock").disabled = false;
+};
+$("btn-lock").onclick = () => {
+  if (!selected) return;
+  const ban = state.cs.cur && state.cs.cur.ty === "ban";
+  if (confirm(`${champName(selected)} ${ban ? "banlansın" : "kilitlensin"} mi?`)) send({ a: "lock", c: selected });
+};
+function openSpells(slot) {
+  const list = $("spell-list");
+  if (spellSlot === slot && list.classList.contains("open")) { list.classList.remove("open"); spellSlot = 0; return; }
+  spellSlot = slot;
+  $("sp1").classList.toggle("active", slot === 1); $("sp2").classList.toggle("active", slot === 2);
+  list.innerHTML = SPELL_IDS.filter(id => spells[id])
+    .map(id => `<img src="${spellImg(id)}" data-id="${id}" title="${spells[id].name}">`).join("");
+  list.classList.add("open");
+}
+$("sp1").onclick = () => openSpells(1);
+$("sp2").onclick = () => openSpells(2);
+$("spell-list").onclick = e => {
+  const id = +(e.target.dataset && e.target.dataset.id); if (!id || !state.cs) return;
+  let { s1, s2 } = state.cs.me;
+  if (spellSlot === 1) { if (id === s2) s2 = s1; s1 = id; } else { if (id === s1) s1 = s2; s2 = id; }
+  send({ a: "spells", s1, s2 });
+  $("spell-list").classList.remove("open");
+  $("sp1").classList.remove("active"); $("sp2").classList.remove("active");
+};
+
+let toastTimer;
+function toast(t) {
+  const el = $("toast"); el.textContent = t; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2500);
+}
+
+// ---------- Başlangıç ----------
+$("pin").value = localStorage.getItem("pin") || "";
+if (!navigator.bluetooth) { $("bt-warn").classList.remove("hidden"); $("btn-connect").disabled = true; }
+loadData();
+</script>
+</body>
+</html>

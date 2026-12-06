@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auto Pick – Privacy Policy / Gizlilik Politikası</title>
+<link rel="icon" href="app/icon.png">
+<style>
+  body { margin: 0; background: #111114; color: #e8e8ec; font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { font-size: 28px; margin: 0 0 4px; } h2 { font-size: 20px; margin-top: 32px; color: #dec062; }
+  .dim { color: #8e8e99; font-size: 14px; } a { color: #7fa3ff; }
+  hr { border: 0; border-top: 1px solid #2c2c33; margin: 40px 0; }
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+  header img { width: 56px; height: 56px; border-radius: 13px; }
+</style>
+</head>
+<body>
+<main>
+<header><img src="app/icon.png" alt=""><div><h1>Privacy Policy</h1><div class="dim">Auto Pick · Last updated: 6 December 2026</div></div></header>
+
+<p>Auto Pick is a companion tool that lets a player view their own PC screen and control their own League of Legends client
+from their own phone. It consists of a program that runs on the player's PC and a web app on the player's phone.
+<b>We do not run any servers that store your data, we do not have user accounts, and we do not collect analytics.</b></p>
+
+<h2>What data is processed</h2>
+<ul>
+  <li><b>Data from your League client.</b> The PC program reads data from the League client running on the same PC
+    (game phase, lobby and champion select state, your ranked stats, end-of-game stats, invitations, rune pages) only to show it
+    to you on your phone and to perform the actions you request. This data stays on your PC and phone.</li>
+  <li><b>Screen images.</b> If you open the screen view, images of your PC screen are sent from your PC to your phone.</li>
+  <li><b>Settings.</b> Your preferences (for example favourite champions) are stored in a file on your PC.</li>
+  <li><b>Pairing key and address.</b> Your phone stores a pairing key and your PC's current connection address in the browser's local storage.</li>
+</ul>
+
+<h2>Where data travels</h2>
+<ul>
+  <li><b>Local network:</b> at home your phone may connect directly to your PC.</li>
+  <li><b>Cloudflare:</b> for access outside your home, the PC opens an encrypted (HTTPS) Cloudflare Tunnel. Traffic between your phone and
+    PC passes through Cloudflare's network. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>.</li>
+  <li><b>ntfy.sh:</b> so the phone can find the PC after a restart, the PC posts its current tunnel address to ntfy.sh,
+    <b>encrypted</b> with your pairing key. Only your paired phone can decrypt it. See <a href="https://ntfy.sh/docs/privacy/">ntfy privacy</a>.</li>
+  <li><b>GitHub Pages:</b> the phone launcher page is hosted on GitHub Pages, which may log basic request data such as IP addresses.
+    See <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</li>
+</ul>
+<p>We do not sell, share or transfer your data to anyone else. We never receive your Riot account password.</p>
+
+<h2>Deleting your data</h2>
+<p>Close the program and delete its folder from your PC, and remove the home-screen app (or clear website data) on your phone.
+Deleting <code>uzak_anahtar.txt</code> on the PC revokes the pairing key immediately.</p>
+
+<h2>Children</h2>
+<p>Auto Pick is not directed at children under 13 (or the minimum age in your country) and does not knowingly collect their data.</p>
+
+<h2>Contact</h2>
+<p>Questions: <a href="https://github.com/hvnrunnie/lol-kumanda/issues">github.com/hvnrunnie/lol-kumanda/issues</a></p>
+
+<hr>
+
+<h1>Gizlilik Politikası</h1>
+<p class="dim">Son güncelleme: 6 Aralık 2026</p>
+<p>Auto Pick, oyuncunun kendi PC ekranını görmesini ve kendi League of Legends istemcisini kendi telefonundan yönetmesini sağlayan
+yardımcı bir araçtır. PC'de çalışan bir program ve telefonda bir web uygulamasından oluşur.
+<b>Verini saklayan bir sunucumuz yok, kullanıcı hesabı yok, istatistik/analitik toplamıyoruz.</b></p>
+<h2>İşlenen veriler</h2>
+<ul>
+  <li><b>LoL istemcisinden gelen veriler</b> (oyun aşaması, lobi ve şampiyon seçimi durumu, derecen, maç sonu istatistikleri, davetler, rün sayfaları)
+    yalnızca sana telefonda göstermek ve istediğin işlemleri yapmak için okunur; PC'nde ve telefonunda kalır.</li>
+  <li><b>Ekran görüntüsü:</b> ekran görünümünü açarsan PC ekranının görüntüsü PC'nden telefonuna gönderilir.</li>
+  <li><b>Ayarlar</b> PC'ndeki bir dosyada, <b>eşleştirme anahtarı ve PC adresi</b> telefonundaki tarayıcı depolamasında tutulur.</li>
+</ul>
+<h2>Veri nereden geçer</h2>
+<ul>
+  <li>Evde telefon PC'ye doğrudan bağlanabilir. Dışarıdan erişimde trafik şifreli (HTTPS) <b>Cloudflare</b> tüneli üzerinden geçer.</li>
+  <li>PC yeni bağlantı adresini eşleştirme anahtarınla <b>şifreleyerek</b> <b>ntfy.sh</b>'ye bırakır; yalnızca senin telefonun çözebilir.</li>
+  <li>Telefondaki açılış sayfası <b>GitHub Pages</b>'te barındırılır; GitHub temel istek kayıtları (ör. IP adresi) tutabilir.</li>
+</ul>
+<p>Verini kimseye satmıyor, paylaşmıyor ya da aktarmıyoruz. Riot hesabının şifresini hiçbir zaman almayız.</p>
+<h2>Verilerini silmek</h2>
+<p>Programı kapatıp klasörünü sil, telefondaki ana ekran uygulamasını kaldır. PC'deki <code>uzak_anahtar.txt</code> dosyasını silmek eşleştirmeyi anında iptal eder.</p>
+<h2>İletişim</h2>
+<p><a href="https://github.com/hvnrunnie/lol-kumanda/issues">github.com/hvnrunnie/lol-kumanda/issues</a></p>
+
+<hr>
+<p class="dim">Auto Pick isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved
+in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
+</main>
+</body>
+</html>

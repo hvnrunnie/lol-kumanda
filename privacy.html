@@ -17,7 +17,7 @@
 </head>
 <body>
 <main>
-<header><img src="app/icon.png" alt=""><div><h1>Privacy Policy</h1><div class="dim">Auto Pick · Last updated: 6 December 2026</div></div></header>
+<header><img src="app/icon.png" alt=""><div><h1>Privacy Policy</h1><div class="dim">Auto Pick · Last updated: 7 December 2026</div></div></header>
 
 <p>Auto Pick is a companion tool that lets a player view their own PC screen and control their own League of Legends client
 from their own phone. It consists of a program that runs on the player's PC and a web app on the player's phone.
@@ -30,6 +30,7 @@ from their own phone. It consists of a program that runs on the player's PC and 
     to you on your phone and to perform the actions you request. This data stays on your PC and phone.</li>
   <li><b>Screen images.</b> If you open the screen view, images of your PC screen are sent from your PC to your phone.</li>
   <li><b>Settings.</b> Your preferences (for example favourite champions) are stored in a file on your PC.</li>
+  <li><b>Game history.</b> Results of your own games (champion, role, KDA, win/loss, LP change) are stored in a file on your PC and shown on your phone.</li>
   <li><b>Pairing key and address.</b> Your phone stores a pairing key and your PC's current connection address in the browser's local storage.</li>
 </ul>
 
@@ -40,6 +41,8 @@ from their own phone. It consists of a program that runs on the player's PC and 
     PC passes through Cloudflare's network. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>.</li>
   <li><b>ntfy.sh:</b> so the phone can find the PC after a restart, the PC posts its current tunnel address to ntfy.sh,
     <b>encrypted</b> with your pairing key. Only your paired phone can decrypt it. See <a href="https://ntfy.sh/docs/privacy/">ntfy privacy</a>.</li>
+  <li><b>Push notifications (optional):</b> if you turn them on, your PC sends a signal without any content to your phone through your browser's
+    push service (for example Apple or Google). Your PC stores the notification address your phone gives it; you can turn this off at any time.</li>
   <li><b>GitHub Pages:</b> the phone launcher page is hosted on GitHub Pages, which may log basic request data such as IP addresses.
     See <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</li>
 </ul>
@@ -58,7 +61,7 @@ Deleting <code>uzak_anahtar.txt</code> on the PC revokes the pairing key immedia
 <hr>
 
 <h1>Gizlilik Politikası</h1>
-<p class="dim">Son güncelleme: 6 Aralık 2026</p>
+<p class="dim">Son güncelleme: 7 Aralık 2026</p>
 <p>Auto Pick, oyuncunun kendi PC ekranını görmesini ve kendi League of Legends istemcisini kendi telefonundan yönetmesini sağlayan
 yardımcı bir araçtır. PC'de çalışan bir program ve telefonda bir web uygulamasından oluşur.
 <b>Verini saklayan bir sunucumuz yok, kullanıcı hesabı yok, istatistik/analitik toplamıyoruz.</b></p>
@@ -67,12 +70,15 @@ yardımcı bir araçtır. PC'de çalışan bir program ve telefonda bir web uygu
   <li><b>LoL istemcisinden gelen veriler</b> (oyun aşaması, lobi ve şampiyon seçimi durumu, derecen, maç sonu istatistikleri, davetler, rün sayfaları)
     yalnızca sana telefonda göstermek ve istediğin işlemleri yapmak için okunur; PC'nde ve telefonunda kalır.</li>
   <li><b>Ekran görüntüsü:</b> ekran görünümünü açarsan PC ekranının görüntüsü PC'nden telefonuna gönderilir.</li>
+  <li><b>Maç geçmişi:</b> kendi maçlarının sonuçları (şampiyon, rol, KDA, sonuç, LP) PC'ndeki bir dosyada tutulur ve telefonunda gösterilir.</li>
   <li><b>Ayarlar</b> PC'ndeki bir dosyada, <b>eşleştirme anahtarı ve PC adresi</b> telefonundaki tarayıcı depolamasında tutulur.</li>
 </ul>
 <h2>Veri nereden geçer</h2>
 <ul>
   <li>Evde telefon PC'ye doğrudan bağlanabilir. Dışarıdan erişimde trafik şifreli (HTTPS) <b>Cloudflare</b> tüneli üzerinden geçer.</li>
   <li>PC yeni bağlantı adresini eşleştirme anahtarınla <b>şifreleyerek</b> <b>ntfy.sh</b>'ye bırakır; yalnızca senin telefonun çözebilir.</li>
+  <li><b>Bildirimler (isteğe bağlı):</b> açarsan PC'n, tarayıcının bildirim servisi (ör. Apple ya da Google) üzerinden telefonuna içeriksiz bir sinyal gönderir.
+    Telefonunun bildirim adresi PC'nde saklanır; istediğin zaman kapatabilirsin.</li>
   <li>Telefondaki açılış sayfası <b>GitHub Pages</b>'te barındırılır; GitHub temel istek kayıtları (ör. IP adresi) tutabilir.</li>
 </ul>
 <p>Verini kimseye satmıyor, paylaşmıyor ya da aktarmıyoruz. Riot hesabının şifresini hiçbir zaman almayız.</p>

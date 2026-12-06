@@ -1,6 +1,6 @@
 {
-  "name": "PC Kumanda",
-  "short_name": "PC Kumanda",
+  "name": "Auto Pick",
+  "short_name": "Auto Pick",
   "description": "PC'ni ve LoL istemcini telefondan yönet",
   "display": "standalone",
   "orientation": "any",

@@ -1,6 +1,6 @@
 // Uygulama dosyalarini telefonda saklar: internet yavas/yokken de aninda acilir.
 // Once ag denenir (guncelleme gelsin), olmazsa saklanan surum kullanilir.
-const CACHE = "pc-kumanda-v1";
+const CACHE = "auto-pick-v2";
 const FILES = ["./", "index.html", "manifest.json", "icon.png"];
 
 self.addEventListener("install", e => {

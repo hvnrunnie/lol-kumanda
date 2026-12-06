@@ -6,11 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="PC Kumanda">
+<meta name="apple-mobile-web-app-title" content="Auto Pick">
 <meta name="theme-color" content="#111114">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
-<title>PC Kumanda</title>
+<title>Auto Pick</title>
 <style>
   html, body { margin: 0; height: 100%; background: #111114; color: #f2f2f5;
     font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
@@ -29,7 +29,7 @@
 <body>
 <div id="boot">
   <img src="icon.png" alt="">
-  <div style="font-size:20px;font-weight:600">PC Kumanda</div>
+  <div style="font-size:20px;font-weight:600">Auto Pick</div>
   <div class="sp" id="spin"></div>
   <div id="st">PC aranıyor…</div>
   <div id="pair">
@@ -85,7 +85,7 @@ async function tryBase(base) {
   const r = await fetch(base + "/?app=1", { cache: "no-store" });
   if (!r.ok) throw 0;
   const html = await r.text();
-  if (!html.includes("PC Kumanda")) throw 0;
+  if (!html.includes("Auto Pick") && !html.includes("PC Kumanda")) throw 0;
   return html;
 }
 let tries = 0;

@@ -47,7 +47,10 @@
 (() => {
 const $ = id => document.getElementById(id);
 const fromUrl = new URLSearchParams(location.hash.slice(1)).get("p");
-if (fromUrl) localStorage.setItem("k", fromUrl);
+if (fromUrl) {
+  if (fromUrl !== localStorage.getItem("k")) localStorage.removeItem("base");  // baska PC: eski adresi deneme
+  localStorage.setItem("k", fromUrl);
+}
 const enc = new TextEncoder();
 const sha = async s => new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(s)));
 const hex = b => [...b].map(x => x.toString(16).padStart(2, "0")).join("");
